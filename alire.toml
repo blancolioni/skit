@@ -19,9 +19,6 @@ Development.Runtime_Checks = "Everything"
 development.contracts = "yes"
 "*".compile_checks = "errors"
 
-[[depends-on]]
-resources = "~0.1.0"
-
 # The object representation (ADR 0001, option D). A crate using skit
 # chooses with, in its own alire.toml:
 #

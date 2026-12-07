@@ -22,7 +22,6 @@ development.contracts = "yes"
 "*".compile_checks = "errors"
 
 [[depends-on]]
-resources = "~0.1.0"
 skit = "*"
 
 [[pins]]

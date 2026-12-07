@@ -151,6 +151,9 @@ writes. The object format changes cell *size* and per-access cost only; it does
 not touch the graph, the work, or the collector's behaviour. So this is a clean
 apples-to-apples where representation is the sole variable.
 
+The runs themselves, as the terminal showed them, are in
+[0001-measurements](0001-measurements/).
+
 Wall-clock (`real`, seconds) and OS memory time (`sys`, seconds):
 
 | core-size | cells | 32-bit real | NaN real | NaN penalty | 32-bit sys | NaN sys |
