@@ -1,4 +1,5 @@
 with Ada.Containers.Indefinite_Ordered_Maps;
+with Ada.Containers.Indefinite_Ordered_Sets;
 with Ada.Containers.Ordered_Maps;
 with Ada.Containers.Ordered_Sets;
 with Ada.Containers.Vectors;
@@ -364,7 +365,9 @@ package body Skit.Handles.Images is
       Exports       : Name_Array;
       Module_Name   : String := "module";
       Annotation_Of : access function (Export_Name : String)
-                        return Ada.Streams.Stream_Element_Array := null)
+                        return Ada.Streams.Stream_Element_Array := null;
+      Is_Import     : access function (Name : String) return Boolean
+                        := null)
    is
       use Ada.Strings.Unbounded;
 
@@ -388,6 +391,10 @@ package body Skit.Handles.Images is
       package Prim_Name_Maps is
         new Ada.Containers.Ordered_Maps (Natural, Unbounded_String);
       --  Keyed by Primitive_Function_Index.
+
+      package Cell_Name_Maps is
+        new Ada.Containers.Ordered_Maps (Cell_Address, Unbounded_String);
+      --  A cell another image holds, and the name to import it as.
 
       --  A named import: the (cell, side) slot holds the Undefined sentinel in
       --  the Cells section and is resolved by Name at load.
@@ -433,6 +440,7 @@ package body Skit.Handles.Images is
       Nodes         : Node_Vectors.Vector;
       Id_Of         : Address_Id_Maps.Map;
       Reverse_Names : Prim_Name_Maps.Map;
+      Imported      : Cell_Name_Maps.Map;
       Imports       : Import_Vectors.Vector;
       Sym_Ids       : Index_Id_Maps.Map;  --  Symbol_Index -> local id
       Sym_List      : Object_Vectors.Vector;    --  local id -> symbol object
@@ -447,7 +455,10 @@ package body Skit.Handles.Images is
          O          : Object;
          Cell_Index : Natural;
          Side       : Unsigned_8);
-      procedure Scan (O : Object);
+      procedure Scan (O : Object; Written : Boolean := False);
+      --  Number O, if it is a cell, and every cell it reaches, for writing.
+      --  A cell another image holds is not written, unless Written says
+      --  this one has to be.
 
       ------------
       -- Intern --
@@ -528,7 +539,17 @@ package body Skit.Handles.Images is
          Side       : Unsigned_8)
       is
       begin
-         if Is_Primitive_Function (O) then
+         if Is_Application (O)
+           and then not Id_Of.Contains (Address (O))
+           and then Imported.Contains (Address (O))
+         then
+            --  A cell another image holds: imported by the name it is
+            --  bound under.
+            Put_U8 (B, Kind_Combinator);
+            Put_U32 (B, Format_Undefined);
+            Imports.Append
+              (Import_Entry'(Cell_Index, Side, Imported (Address (O))));
+         elsif Is_Primitive_Function (O) then
             declare
                Pos : constant Prim_Name_Maps.Cursor :=
                        Reverse_Names.Find (Primitive_Function_Index (O));
@@ -553,9 +574,15 @@ package body Skit.Handles.Images is
       -- Scan --
       ----------
 
-      procedure Scan (O : Object) is
+      procedure Scan (O : Object; Written : Boolean := False) is
       begin
-         if Is_Application (O) and then not Id_Of.Contains (Address (O)) then
+         if Is_Application (O)
+           and then not Written
+           and then Imported.Contains (Address (O))
+         then
+            null;
+         elsif Is_Application (O) and then not Id_Of.Contains (Address (O))
+         then
             declare
                Idx : constant Natural := Natural (Nodes.Length);
                L   : constant Object := This.H.Machine.Left (O);
@@ -588,7 +615,10 @@ package body Skit.Handles.Images is
             begin
                Ref.Visit (Collect'Access);
                for Kid of Kids loop
-                  Scan (Kid);   --  nested foreign objects get lower ids
+                  --  Nested foreign objects get lower ids. A child is
+                  --  written as an object, not as a slot, so it can't be
+                  --  an import.
+                  Scan (Kid, Written => True);
                end loop;
                Visiting.Delete (Foreign_Object_Index (O));
                Foreign_Ids.Insert
@@ -642,6 +672,12 @@ package body Skit.Handles.Images is
                Reverse_Names.Insert
                  (Primitive_Function_Index (Value),
                   To_Unbounded_String (Name));
+            elsif Is_Import /= null
+              and then Is_Application (Value)
+              and then not Imported.Contains (Address (Value))
+              and then Is_Import (Name)
+            then
+               Imported.Insert (Address (Value), To_Unbounded_String (Name));
             end if;
          end;
       end loop;
@@ -654,7 +690,7 @@ package body Skit.Handles.Images is
             if Root = Undefined then
                raise Image_Error with "unknown export: " & Name;
             end if;
-            Scan (Root);
+            Scan (Root, Written => True);
          end;
       end loop;
 
@@ -1379,6 +1415,120 @@ package body Skit.Handles.Images is
          end;
       end;
    end Fingerprint;
+
+   function Section_Names
+     (Path    : String;
+      Exports : Boolean)
+      return Name_Array;
+   --  The names in the image at Path's exports section, or each name in
+   --  its import section once, in the order the section lists them.
+
+   ------------------
+   -- Export_Names --
+   ------------------
+
+   function Export_Names (Path : String) return Name_Array
+   is (Section_Names (Path, Exports => True));
+
+   ------------------
+   -- Import_Names --
+   ------------------
+
+   function Import_Names (Path : String) return Name_Array
+   is (Section_Names (Path, Exports => False));
+
+   -------------------
+   -- Section_Names --
+   -------------------
+
+   function Section_Names
+     (Path    : String;
+      Exports : Boolean)
+      return Name_Array
+   is
+      use Ada.Strings.Unbounded;
+
+      package Name_Sets is
+        new Ada.Containers.Indefinite_Ordered_Sets (String);
+
+      package Name_Vectors is
+        new Ada.Containers.Vectors (Positive, Unbounded_String);
+
+      File  : Ada.Streams.Stream_IO.File_Type;
+      Data  : Byte_Array_Access;
+      Seen  : Name_Sets.Set;
+      Names : Name_Vectors.Vector;
+   begin
+      Ada.Streams.Stream_IO.Open
+        (File, Ada.Streams.Stream_IO.In_File, Path);
+      declare
+         Length : constant Ada.Streams.Stream_IO.Count :=
+                    Ada.Streams.Stream_IO.Size (File);
+         Last   : Offset;
+      begin
+         Data := new Byte_Array (0 .. Offset (Length) - 1);
+         Ada.Streams.Stream_IO.Read (File, Data.all, Last);
+         Ada.Streams.Stream_IO.Close (File);
+      end;
+
+      declare
+         D      : Byte_Array renames Data.all;
+         Where  : constant Section_Offsets := Check_Image (D);
+         Cursor : Offset :=
+                    (if Exports then Where.Exports else Where.Import);
+         Count  : constant Natural :=
+                    Get_Count (D, Cursor, 9,
+                               (if Exports then "export count"
+                                else "import count"));
+      begin
+         for J in 1 .. Count loop
+            declare
+               Name_Ref : Unsigned_32;
+            begin
+               if Exports then
+                  --  A name, then its root object: a kind and a payload,
+                  --  eight bytes for a float and four for anything else.
+                  Name_Ref := Get_U32 (D, Cursor);
+                  declare
+                     Kind : constant Unsigned_8 := Get_U8 (D, Cursor);
+                  begin
+                     Need (D, Cursor, (if Kind = Kind_Float then 8 else 4));
+                     Cursor := Cursor + (if Kind = Kind_Float then 8 else 4);
+                  end;
+               else
+                  --  A cell and side, then the name.
+                  Need (D, Cursor, 5);
+                  Cursor := Cursor + 5;
+                  Name_Ref := Get_U32 (D, Cursor);
+               end if;
+
+               declare
+                  Name : constant String :=
+                           Read_Name (D, Where.Pool + Offset (Name_Ref));
+               begin
+                  if not Seen.Contains (Name) then
+                     Seen.Insert (Name);
+                     Names.Append (To_Unbounded_String (Name));
+                  end if;
+               end;
+            end;
+         end loop;
+      end;
+      Free (Data);
+
+      return Result : Name_Array (1 .. Natural (Names.Length)) do
+         for I in Result'Range loop
+            Result (I) := Names (I);
+         end loop;
+      end return;
+   exception
+      when others =>
+         if Ada.Streams.Stream_IO.Is_Open (File) then
+            Ada.Streams.Stream_IO.Close (File);
+         end if;
+         Free (Data);
+         raise;
+   end Section_Names;
 
    ----------------------
    -- Read_Annotations --
