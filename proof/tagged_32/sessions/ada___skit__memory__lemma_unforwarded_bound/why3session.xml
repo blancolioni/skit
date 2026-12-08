@@ -16,12 +16,12 @@
   <proof prover="3"><result status="valid" steps="1"/></proof>
   </goal>
   <goal name="def&#39;vc.1" proved="true">
-  <proof prover="0"><result status="failure" steps="0"/></proof>
-  <proof prover="1" steplimit="11940"><result status="valid" steps="10854"/></proof>
-  <proof prover="2"><result status="valid" steps="71272"/></proof>
+  <proof prover="0" timelimit="0" steplimit="68" memlimit="0"><result status="valid" steps="61"/></proof>
+  <proof prover="1" timelimit="60" memlimit="2000"><result status="valid" steps="21876"/></proof>
+  <proof prover="2"><result status="valid" steps="87864"/></proof>
   </goal>
   <goal name="def&#39;vc.2" proved="true">
-  <proof prover="0" timelimit="0" steplimit="1175" memlimit="0"><result status="valid" steps="1068"/></proof>
+  <proof prover="0" timelimit="0" steplimit="68" memlimit="0"><result status="valid" steps="61"/></proof>
   <proof prover="1" timelimit="60" memlimit="2000"><result status="highfailure"/></proof>
   <proof prover="2"><result status="highfailure"/></proof>
   </goal>
@@ -30,49 +30,49 @@
   </goal>
   <goal name="def&#39;vc.4" proved="true">
   <proof prover="0"><result status="failure" steps="0"/></proof>
-  <proof prover="1" steplimit="12833"><result status="valid" steps="11666"/></proof>
+  <proof prover="1" steplimit="25831"><result status="valid" steps="23482"/></proof>
   <proof prover="2"><result status="highfailure"/></proof>
   </goal>
   <goal name="def&#39;vc.5" proved="true">
-  <proof prover="0" timelimit="0" steplimit="2572" memlimit="0"><result status="valid" steps="2338"/></proof>
+  <proof prover="0" timelimit="0" steplimit="1278" memlimit="0"><result status="valid" steps="1161"/></proof>
   <proof prover="1" timelimit="60" memlimit="2000"><result status="highfailure"/></proof>
   <proof prover="2"><result status="highfailure"/></proof>
   </goal>
   <goal name="def&#39;vc.6" proved="true">
-  <proof prover="0"><result status="highfailure"/></proof>
-  <proof prover="1" steplimit="2109"><result status="valid" steps="1917"/></proof>
-  <proof prover="2"><result status="valid" steps="1525"/></proof>
+  <proof prover="0"><result status="failure" steps="0"/></proof>
+  <proof prover="1" steplimit="4595"><result status="valid" steps="4177"/></proof>
+  <proof prover="2"><result status="failure" steps="0"/></proof>
   </goal>
   <goal name="def&#39;vc.7" proved="true">
-  <proof prover="0"><result status="highfailure"/></proof>
-  <proof prover="1" steplimit="12640"><result status="valid" steps="11490"/></proof>
+  <proof prover="0"><result status="failure" steps="0"/></proof>
+  <proof prover="1" steplimit="25409"><result status="valid" steps="23099"/></proof>
   <proof prover="2"><result status="highfailure"/></proof>
   </goal>
   <goal name="def&#39;vc.8" proved="true">
   <proof prover="0"><result status="highfailure"/></proof>
-  <proof prover="1" steplimit="2107"><result status="valid" steps="1915"/></proof>
-  <proof prover="2"><result status="valid" steps="1531"/></proof>
+  <proof prover="1"><result status="valid" steps="4172"/></proof>
+  <proof prover="2"><result status="valid" steps="1575"/></proof>
   </goal>
   <goal name="def&#39;vc.9" proved="true">
   <proof prover="0"><result status="highfailure"/></proof>
-  <proof prover="1" timelimit="60" memlimit="2000"><result status="highfailure"/></proof>
-  <proof prover="2" timelimit="0" steplimit="2583" memlimit="0"><result status="valid" steps="2348"/></proof>
+  <proof prover="1" steplimit="5933"><result status="valid" steps="5393"/></proof>
+  <proof prover="2"><result status="valid" steps="2782"/></proof>
   </goal>
   <goal name="def&#39;vc.10" proved="true">
-  <proof prover="0"><result status="highfailure"/></proof>
-  <proof prover="1" steplimit="2768"><result status="valid" steps="2516"/></proof>
-  <proof prover="2"><result status="highfailure"/></proof>
+  <proof prover="0" timelimit="0" steplimit="62" memlimit="0"><result status="valid" steps="56"/></proof>
+  <proof prover="1" timelimit="60" memlimit="2000"><result status="valid" steps="5414"/></proof>
+  <proof prover="2"><result status="valid" steps="2788"/></proof>
   </goal>
   <goal name="def&#39;vc.11" proved="true">
-  <proof prover="0"><result status="highfailure"/></proof>
-  <proof prover="1" steplimit="2773"><result status="valid" steps="2520"/></proof>
-  <proof prover="2"><result status="highfailure"/></proof>
+  <proof prover="0"><result status="failure" steps="0"/></proof>
+  <proof prover="1" steplimit="5968"><result status="valid" steps="5425"/></proof>
+  <proof prover="2"><result status="failure" steps="0"/></proof>
   </goal>
   <goal name="def&#39;vc.12" proved="true">
   <proof prover="3"><result status="valid" steps="1"/></proof>
   </goal>
   <goal name="def&#39;vc.13" proved="true">
-  <proof prover="0" timelimit="0" steplimit="19474" memlimit="0"><result status="valid" steps="17703"/></proof>
+  <proof prover="0" timelimit="0" steplimit="23156" memlimit="0"><result status="valid" steps="21050"/></proof>
   <proof prover="1" timelimit="60" memlimit="2000"><result status="highfailure"/></proof>
   <proof prover="2"><result status="highfailure"/></proof>
   </goal>

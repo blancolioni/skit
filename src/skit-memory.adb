@@ -489,11 +489,22 @@ is
       Address  : Cell_Address)
    is
    begin
+      --  As in Lemma_Same_Lefts, After's range and the unfoldings of
+      --  Count_Forwarded are spelled out for GNATprove 16.
+
+      pragma Assert (From < Upto);
+      pragma Assert (Counting_Range (After, From, Upto));
       if Address = Upto - 1 then
          Lemma_Same_Lefts (Before, After, From, Upto - 1, To_Space, Top);
+         pragma Assert (Is_Forwarded_Cell (After, Upto - 1, To_Space, Top));
          pragma Assert
            (Count_Forwarded (Before, From, Upto, To_Space, Top)
               = Count_Forwarded (Before, From, Upto - 1, To_Space, Top));
+         pragma Assert
+           (Count_Forwarded (After, From, Upto, To_Space, Top)
+              = Count_Forwarded (After, From, Upto - 1, To_Space, Top)
+                + (if Is_Forwarded_Cell (After, Upto - 1, To_Space, Top)
+                   then 1 else 0));
          pragma Assert
            (Count_Forwarded (After, From, Upto, To_Space, Top)
               = Count_Forwarded (After, From, Upto - 1, To_Space, Top) + 1);
@@ -565,9 +576,28 @@ is
       Top      : Cell_Address)
    is
    begin
+      --  The unfoldings of Count_Forwarded below are spelled out because
+      --  GNATprove 16 does not find them by itself; nor After's range,
+      --  which Count_Forwarded's definition needs and which the
+      --  precondition gives only through Before's.
+
       if Upto > From then
          pragma Assert (Before (Upto - 1).Left = After (Upto - 1).Left);
+         pragma Assert (Counting_Range (After, From, Upto));
          Lemma_Same_Lefts (Before, After, From, Upto - 1, To_Space, Top);
+         pragma Assert
+           (Is_Forwarded_Cell (Before, Upto - 1, To_Space, Top)
+              = Is_Forwarded_Cell (After, Upto - 1, To_Space, Top));
+         pragma Assert
+           (Count_Forwarded (Before, From, Upto, To_Space, Top)
+              = Count_Forwarded (Before, From, Upto - 1, To_Space, Top)
+                + (if Is_Forwarded_Cell (Before, Upto - 1, To_Space, Top)
+                   then 1 else 0));
+         pragma Assert
+           (Count_Forwarded (After, From, Upto, To_Space, Top)
+              = Count_Forwarded (After, From, Upto - 1, To_Space, Top)
+                + (if Is_Forwarded_Cell (After, Upto - 1, To_Space, Top)
+                   then 1 else 0));
       end if;
    end Lemma_Same_Lefts;
 

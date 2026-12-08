@@ -15,7 +15,7 @@ project-files = []
 
 [[depends-on]]
 skit = "*"
-gnatprove = "^15.1.0"
+gnatprove = "^16.2.0"
 
 [[pins]]
 skit = { path = ".." }

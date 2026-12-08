@@ -25,7 +25,7 @@
   <proof prover="3"><result status="valid" steps="1"/></proof>
   </goal>
   <goal name="def&#39;vc.4" proved="true">
-  <proof prover="0" steplimit="2098"><result status="valid" steps="1907"/></proof>
+  <proof prover="0" steplimit="917"><result status="valid" steps="833"/></proof>
   <proof prover="1" timelimit="60" memlimit="2000"><result status="highfailure"/></proof>
   <proof prover="2"><result status="highfailure"/></proof>
   </goal>
@@ -33,15 +33,15 @@
   <proof prover="3"><result status="valid" steps="1"/></proof>
   </goal>
   <goal name="def&#39;vc.6" proved="true">
-  <proof prover="0" timelimit="60" memlimit="2000"><result status="highfailure"/></proof>
-  <proof prover="1" steplimit="3622"><result status="valid" steps="3292"/></proof>
-  <proof prover="2"><result status="valid" steps="12437"/></proof>
+  <proof prover="0" timelimit="60" memlimit="2000"><result status="failure" steps="0"/></proof>
+  <proof prover="1" steplimit="7539"><result status="valid" steps="6853"/></proof>
+  <proof prover="2"><result status="valid" steps="11252"/></proof>
   </goal>
   <goal name="def&#39;vc.7" proved="true">
   <proof prover="3"><result status="valid" steps="1"/></proof>
   </goal>
   <goal name="def&#39;vc.8" proved="true">
-  <proof prover="0" steplimit="2682"><result status="valid" steps="2438"/></proof>
+  <proof prover="0" steplimit="1445"><result status="valid" steps="1313"/></proof>
   <proof prover="1" timelimit="60" memlimit="2000"><result status="highfailure"/></proof>
   <proof prover="2"><result status="highfailure"/></proof>
   </goal>
@@ -49,8 +49,8 @@
   <proof prover="3"><result status="valid" steps="1"/></proof>
   </goal>
   <goal name="def&#39;vc.10" proved="true">
-  <proof prover="0" timelimit="60" memlimit="2000"><result status="highfailure"/></proof>
-  <proof prover="1" steplimit="17014"><result status="valid" steps="15467"/></proof>
+  <proof prover="0" timelimit="60" memlimit="2000"><result status="failure" steps="0"/></proof>
+  <proof prover="1" steplimit="30929"><result status="valid" steps="28117"/></proof>
   <proof prover="2"><result status="highfailure"/></proof>
   </goal>
  </transf>

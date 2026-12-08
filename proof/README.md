@@ -35,7 +35,8 @@ alr exec -- gnatprove -P ../skit.gpr --mode=all --level=4 -j0 --counterexamples=
 alr exec -- gnatprove -P ../skit.gpr --mode=all --replay -j0 --counterexamples=off --checks-as-errors=on -u skit.ads skit-memory.ads skit_representation.ads
 ```
 
-The first run downloads GNATprove. Results go to
+The first run downloads GNATprove (16.2; the recorded sessions are
+GNATprove 16's, and 15 does not replay them). Results go to
 `../obj/development/gnatprove/gnatprove.out`. With `--checks-as-errors=on`
 an unproved check makes gnatprove exit non-zero. On a 16-core machine the full
 proof takes about two minutes and a replay about one minute, for each
@@ -79,7 +80,7 @@ run the full proof again before committing anything in a session.
 | `Skit.Memory` (spec and body) | On | Proved, no `pragma Assume` |
 | everything else | Off | Out of scope, per ADR 0004 |
 
-All three together, at `--level=4`: 320 checks for `Tagged_32` and 330 for
+All three together, at `--level=4`: 346 checks for `Tagged_32` and 356 for
 `NaN_Boxed_64`, every one proved except one justified (below), in both.
 
 Deliberately outside the proof:

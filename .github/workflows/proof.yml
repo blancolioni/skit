@@ -41,7 +41,7 @@ jobs:
       uses: alire-project/setup-alire@v2
       with:
         version: 2.1.0
-        toolchain: gnat_native^15 gprbuild
+        toolchain: gnat_native^16 gprbuild
 
     - name: Cache GNATprove
       uses: actions/cache@v4
