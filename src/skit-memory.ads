@@ -339,12 +339,6 @@ private
       return Boolean
    is (This.Free = This.Top);
 
-   function Free_Cell_Count (This : Instance) return Natural
-   is (Natural (This.Top - This.Free));
-
-   function Space_Cell_Count (This : Instance) return Natural
-   is (Natural (This.Space_Size));
-
    function In_Old_Heap
      (This : Instance;
       X    : Object)

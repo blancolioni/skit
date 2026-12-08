@@ -433,6 +433,19 @@ is
       end;
    end Forward_Copy;
 
+   ---------------------
+   -- Free_Cell_Count --
+   ---------------------
+
+   --  Completed here rather than as expression functions in the spec, so
+   --  that their definitions are not in the context of every other proof
+   --  in this unit, where they slowed the provers into timeouts.
+
+   function Free_Cell_Count (This : Instance) return Natural is
+   begin
+      return Natural (This.Top - This.Free);
+   end Free_Cell_Count;
+
    --------
    -- GC --
    --------
@@ -816,5 +829,14 @@ is
       end if;
       This.Core (Payload (App)).Right := To;
    end Set_Right;
+
+   ----------------------
+   -- Space_Cell_Count --
+   ----------------------
+
+   function Space_Cell_Count (This : Instance) return Natural is
+   begin
+      return Natural (This.Space_Size);
+   end Space_Cell_Count;
 
 end Skit.Memory;
