@@ -14,7 +14,7 @@
  <transf name="split_goal_wp_conj" >
   <goal name="def&#39;vc.0">
   <proof prover="0"><result status="unknown" steps="133"/></proof>
-  <proof prover="1"><result status="unknown" steps="2651"/></proof>
+  <proof prover="1"><result status="unknown" steps="5580"/></proof>
   <proof prover="2"><result status="timeout"/></proof>
   </goal>
  </transf>

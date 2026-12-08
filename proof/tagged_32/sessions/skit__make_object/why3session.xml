@@ -3,7 +3,7 @@
 "https://www.why3.org/why3session.dtd">
 <why3session shape_version="6">
 <prover id="0" name="altergo" version="1.30-gnatprove" timelimit="60" steplimit="0" memlimit="2000"/>
-<prover id="1" name="CVC5" version="0.0.7-gnatprove" timelimit="0" steplimit="2482" memlimit="0"/>
+<prover id="1" name="CVC5" version="0.0.7-gnatprove" timelimit="0" steplimit="5129" memlimit="0"/>
 <prover id="2" name="Z3" version="4.5.1-gnatprove" timelimit="60" steplimit="0" memlimit="2000"/>
 <prover id="3" name="Trivial" version="1.0" alternative="trivial" timelimit="1" steplimit="1" memlimit="1000"/>
 <file format="gnat-json" proved="true">
@@ -16,9 +16,9 @@
   <proof prover="3"><result status="valid" steps="1"/></proof>
   </goal>
   <goal name="def&#39;vc.1" proved="true">
-  <proof prover="0"><result status="highfailure"/></proof>
-  <proof prover="1" steplimit="769"><result status="valid" steps="699"/></proof>
-  <proof prover="2"><result status="valid" steps="433"/></proof>
+  <proof prover="0" timelimit="0" steplimit="10" memlimit="0"><result status="valid" steps="9"/></proof>
+  <proof prover="1" timelimit="60" steplimit="0" memlimit="2000"><result status="valid" steps="1614"/></proof>
+  <proof prover="2"><result status="valid" steps="481"/></proof>
   </goal>
   <goal name="def&#39;vc.2" proved="true">
   <proof prover="3"><result status="valid" steps="1"/></proof>
@@ -31,13 +31,13 @@
   </goal>
   <goal name="def&#39;vc.5" proved="true">
   <proof prover="0"><result status="highfailure"/></proof>
-  <proof prover="1"><result status="valid" steps="2256"/></proof>
-  <proof prover="2"><result status="valid" steps="4804"/></proof>
+  <proof prover="1"><result status="valid" steps="4662"/></proof>
+  <proof prover="2"><result status="valid" steps="4463"/></proof>
   </goal>
   <goal name="def&#39;vc.6" proved="true">
   <proof prover="0"><result status="highfailure"/></proof>
-  <proof prover="1" steplimit="5292"><result status="valid" steps="4810"/></proof>
-  <proof prover="2"><result status="valid" steps="5965"/></proof>
+  <proof prover="1" steplimit="10103"><result status="valid" steps="9184"/></proof>
+  <proof prover="2"><result status="valid" steps="5524"/></proof>
   </goal>
  </transf>
  </goal>
