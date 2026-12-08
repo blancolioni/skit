@@ -36,7 +36,11 @@ rather than a raw object word.
   zero-length result omits that export from the section entirely. `Read`
   takes a matching `Annotation` callback invoked once per annotation record
   found, handing back the raw bytes uninterpreted. No relocation applies:
-  these are opaque leaf bytes, not `Object`s.
+  these are opaque leaf bytes, not `Object`s. `Read_Annotations` hands over
+  the same records without loading anything — no cells, no exports, no
+  handle — after the same checks as `Read`, so that a host can decide from
+  its own annotations whether an image is the one it wants (Leander checks
+  the source an image was compiled from) before paying to load it.
 - **Fingerprint / Checksum** use FNV-1a-32: the fingerprint hashes the sorted
   `(export name, annotation bytes)` pairs — every export contributes an entry
   even with empty bytes, so adding or changing an annotation changes the
