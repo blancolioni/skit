@@ -11,7 +11,6 @@ with Interfaces;
 
 with Ada.Strings.Unbounded;
 
-with Skit.Combinators;
 with Skit.Compiler;
 with Skit.Handles;
 with Skit.Handles.Images;
@@ -1637,48 +1636,32 @@ package body Skit.Tests is
          return Ending;
       end Run;
 
-      --  The programs below recurse through the machine's own Y, bound as
-      --  #Y, which ties the knot. testlib's Y copies itself at each
-      --  unfolding, and a global defined with it, such as count or sum,
-      --  keeps every copy: its cells would stay live after the run.
-
-      Count_Down : constant String :=
-        "#Y (\f.\n.zero n 0 (f (- n 1)))";
-      Sum_To     : constant String :=
-        "#Y (\foldr.\f.\z.\xs.null xs z"
-        & " (f (head xs) (foldr f z (tail xs))))"
-        & " + 0 (#Y (\fromTo.\lo.\hi.gt lo hi nil"
-        & " (cons lo (fromTo (succ lo) hi))) 1";
-
    begin
-
-      Handle.Bind ("#Y", Skit.Combinators.Y);
 
       --  Y I rewrites one cell in place for ever: it never allocates, so
       --  only the step limit stops it.
 
       Handle.Set_Step_Limit (1000);
-      Check ("steps: Y I", Run ("#Y I") = Steps);
+      Check ("steps: Y I", Run ("Y I") = Steps);
       Check ("  took the limit, and one more",
              Handle.Steps_Taken = 1001);
       Check ("  then + 1 1", Run ("+ 1 1") = Value
              and then Result = To_Object (2));
       Check ("  counted", Handle.Steps_Taken in 1 .. 1000);
-      Check ("steps: count 5000",
-             Run (Count_Down & " 5000") = Steps);
+      Check ("steps: count 5000", Run ("count 5000") = Steps);
       Handle.Set_Step_Limit (0);
       Check ("no limit: count 5000",
-             Run (Count_Down & " 5000") = Value
+             Run ("count 5000") = Value
              and then Result = To_Object (0));
       Check ("  took more than 1000", Handle.Steps_Taken > 1000);
 
       --  The right fold keeps a pending call per element live: a long
       --  list fills the core, and a short one fits.
 
-      Check ("memory: sum 1 .. 2000",
-             Run (Sum_To & " 2000)") = Memory);
-      Check ("  then sum 1 .. 100",
-             Run (Sum_To & " 100)") = Value
+      Check ("memory: sum (fromTo 1 2000)",
+             Run ("sum (fromTo 1 2000)") = Memory);
+      Check ("  then sum (fromTo 1 100)",
+             Run ("sum (fromTo 1 100)") = Value
              and then Result = To_Object (5050));
 
       --  Counting down needs little live, but allocates more than the
@@ -1687,13 +1670,35 @@ package body Skit.Tests is
 
       Handle.Set_Minimum_Free (95);
       Check ("minimum 95%: count 5000",
-             Run (Count_Down & " 5000") = Memory);
+             Run ("count 5000") = Memory);
       Check ("  then + 1 1", Run ("+ 1 1") = Value
              and then Result = To_Object (2));
       Handle.Set_Minimum_Free (0);
       Check ("minimum 0%: count 5000",
-             Run (Count_Down & " 5000") = Value
+             Run ("count 5000") = Value
              and then Result = To_Object (0));
+
+      --  A global defined with Y keeps nothing from one call to the next
+      --  (#48), so counting from 1000 takes ten times the steps of
+      --  counting from 100, however often either has run. With a Y that
+      --  copied itself, the second took about a hundred times as many.
+
+      declare
+         Hundred  : Step_Count := 0;
+         Thousand : Step_Count := 0;
+         Counted  : Boolean := True;
+      begin
+         for Round in 1 .. 3 loop
+            Counted := Counted and then Run ("count 100") = Value;
+            Hundred := Handle.Steps_Taken;
+            Counted := Counted and then Run ("count 1000") = Value;
+            Thousand := Handle.Steps_Taken;
+         end loop;
+         Check ("Y: steps grow with the depth",
+                Counted
+                and then Thousand < 11 * Hundred
+                and then Thousand > 9 * Hundred);
+      end;
    end Test_Limits;
 
    ---------------------------

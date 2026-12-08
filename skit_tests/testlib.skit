@@ -11,7 +11,6 @@
 !putChar #putchar
 !trace #trace
 !seq #seq
-!Y \f.(\x.f (x x)) (\x.f (x x))
 !eq \x.\y.#choose (#eq x y) false true
 !le \x.\y.#choose (#leq x y) false true
 !succ + 1
