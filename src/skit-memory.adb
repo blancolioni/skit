@@ -437,9 +437,11 @@ is
    -- Free_Cell_Count --
    ---------------------
 
-   --  Completed here rather than as expression functions in the spec, so
-   --  that their definitions are not in the context of every other proof
-   --  in this unit, where they slowed the provers into timeouts.
+   --  Free_Cell_Count and Space_Cell_Count are completed here, not as
+   --  expression functions in the spec, so that their definitions stay
+   --  out of every other proof in this unit. In the spec, they changed
+   --  the context of the recorded proofs enough that one no longer
+   --  replayed within its steps.
 
    function Free_Cell_Count (This : Instance) return Natural is
    begin
