@@ -19,7 +19,36 @@ package Skit.Handles is
 
    procedure Evaluate
      (This : Handle'Class);
-   --  Evaluate the expression on top of the stack
+   --  Evaluate the expression on top of the stack. Raises
+   --  Step_Limit_Exceeded or Memory_Exhausted when the evaluation passes
+   --  a limit, and propagates what a primitive raises; after any of
+   --  these, the stack is as it was below the expression, and the handle
+   --  can evaluate again.
+
+   --  Limits on each evaluation, for a host that runs code it doesn't
+   --  trust to finish, such as a user's configuration. They belong to the
+   --  handle, and are not saved in images. By default there are none.
+
+   procedure Set_Step_Limit
+     (This  : Handle'Class;
+      Steps : Step_Count);
+   --  Let each evaluation take at most Steps steps, or any number if
+   --  Steps is 0. A step is one reduction: of a combinator, or a call of
+   --  a primitive.
+
+   procedure Set_Minimum_Free
+     (This    : Handle'Class;
+      Percent : Natural)
+     with Pre => Percent <= 100;
+   --  Raise Memory_Exhausted when a collection leaves less than Percent
+   --  of the core's usable cells free, rather than go on collecting more
+   --  and more often. With 0, only a core with nothing free fails.
+
+   function Steps_Taken
+     (This : Handle'Class)
+      return Step_Count;
+   --  The steps that the last evaluation took, whether or not it
+   --  completed: a measure for choosing a step limit.
 
    function Pop
      (This : Handle'Class)

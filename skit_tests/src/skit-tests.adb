@@ -11,6 +11,7 @@ with Interfaces;
 
 with Ada.Strings.Unbounded;
 
+with Skit.Combinators;
 with Skit.Compiler;
 with Skit.Handles;
 with Skit.Handles.Images;
@@ -1532,6 +1533,142 @@ package body Skit.Tests is
          Ada.Directories.Delete_File (Path);
       end if;
    end Test_Images;
+
+   -----------------
+   -- Test_Limits --
+   -----------------
+
+   procedure Test_Limits is
+
+      type Outcome is (Value, Steps, Memory, Other);
+
+      Result : Object := Nil;
+
+      procedure Check (Name : String; Cond : Boolean);
+
+      function Run (Source : String) return Outcome;
+      --  Evaluate Source on Handle, with an object beneath it on the
+      --  stack, and say how it ended. Its value, if it has one, is in
+      --  Result. Fails the check if the object beneath isn't left as the
+      --  only thing on the stack.
+
+      -----------
+      -- Check --
+      -----------
+
+      procedure Check (Name : String; Cond : Boolean) is
+      begin
+         Total := @ + 1;
+         Put (Name, 38);
+         Ada.Text_IO.Set_Col (40);
+         if Cond then
+            Pass := @ + 1;
+            Ada.Text_IO.Put_Line ("PASS");
+         else
+            Fail := @ + 1;
+            Ada.Text_IO.Put_Line ("FAIL");
+         end if;
+      end Check;
+
+      ---------
+      -- Run --
+      ---------
+
+      function Run (Source : String) return Outcome is
+         Below  : constant Object := To_Object (7);
+         Ending : Outcome;
+      begin
+         Result := Nil;
+         Handle.Push (Below);
+         begin
+            Handle.Install
+              (Skit.Compiler.Compile
+                 (Skit.Parser.Parse (Source, Bind'Access)),
+               Resolve'Access);
+            Handle.Evaluate;
+            Result := Handle.Pop;
+            Ending := Value;
+         exception
+            when Step_Limit_Exceeded =>
+               Ending := Steps;
+            when Memory_Exhausted =>
+               Ending := Memory;
+            when others =>
+               Ending := Other;
+         end;
+
+         Check ("  stack as before",
+                not Handle.Stack_Empty
+                and then Handle.Pop = Below
+                and then Handle.Stack_Empty);
+         while not Handle.Stack_Empty loop
+            declare
+               Discard : constant Object := Handle.Pop;
+            begin
+               null;
+            end;
+         end loop;
+         return Ending;
+      end Run;
+
+      --  The programs below recurse through the machine's own Y, bound as
+      --  #Y, which ties the knot. testlib's Y copies itself at each
+      --  unfolding, and a global defined with it, such as count or sum,
+      --  keeps every copy: its cells would stay live after the run.
+
+      Count_Down : constant String :=
+        "#Y (\f.\n.zero n 0 (f (- n 1)))";
+      Sum_To     : constant String :=
+        "#Y (\foldr.\f.\z.\xs.null xs z"
+        & " (f (head xs) (foldr f z (tail xs))))"
+        & " + 0 (#Y (\fromTo.\lo.\hi.gt lo hi nil"
+        & " (cons lo (fromTo (succ lo) hi))) 1";
+
+   begin
+
+      Handle.Bind ("#Y", Skit.Combinators.Y);
+
+      --  Y I rewrites one cell in place for ever: it never allocates, so
+      --  only the step limit stops it.
+
+      Handle.Set_Step_Limit (1000);
+      Check ("steps: Y I", Run ("#Y I") = Steps);
+      Check ("  took the limit, and one more",
+             Handle.Steps_Taken = 1001);
+      Check ("  then + 1 1", Run ("+ 1 1") = Value
+             and then Result = To_Object (2));
+      Check ("  counted", Handle.Steps_Taken in 1 .. 1000);
+      Check ("steps: count 5000",
+             Run (Count_Down & " 5000") = Steps);
+      Handle.Set_Step_Limit (0);
+      Check ("no limit: count 5000",
+             Run (Count_Down & " 5000") = Value
+             and then Result = To_Object (0));
+      Check ("  took more than 1000", Handle.Steps_Taken > 1000);
+
+      --  The right fold keeps a pending call per element live: a long
+      --  list fills the core, and a short one fits.
+
+      Check ("memory: sum 1 .. 2000",
+             Run (Sum_To & " 2000)") = Memory);
+      Check ("  then sum 1 .. 100",
+             Run (Sum_To & " 100)") = Value
+             and then Result = To_Object (5050));
+
+      --  Counting down needs little live, but allocates more than the
+      --  core holds, so it collects: asking for most of the core to stay
+      --  free fails it at the first collection.
+
+      Handle.Set_Minimum_Free (95);
+      Check ("minimum 95%: count 5000",
+             Run (Count_Down & " 5000") = Memory);
+      Check ("  then + 1 1", Run ("+ 1 1") = Value
+             and then Result = To_Object (2));
+      Handle.Set_Minimum_Free (0);
+      Check ("minimum 0%: count 5000",
+             Run (Count_Down & " 5000") = Value
+             and then Result = To_Object (0));
+   end Test_Limits;
 
    ---------------------------
    -- Test_Malformed_Images --
