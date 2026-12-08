@@ -96,7 +96,7 @@
   </goal>
   <goal name="def&#39;vc.22" proved="true">
   <proof prover="0"><result status="highfailure"/></proof>
-  <proof prover="1"><result status="valid" steps="13171"/></proof>
+  <proof prover="1" steplimit="14489"><result status="valid" steps="13171"/></proof>
   <proof prover="2"><result status="valid" steps="7338"/></proof>
   </goal>
   <goal name="def&#39;vc.23" proved="true">

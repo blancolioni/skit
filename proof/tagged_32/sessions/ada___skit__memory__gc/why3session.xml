@@ -264,7 +264,7 @@
   </goal>
   <goal name="def&#39;vc.56" proved="true">
   <proof prover="0"><result status="failure" steps="0"/></proof>
-  <proof prover="1" timelimit="0" memlimit="0"><result status="valid" steps="29872"/></proof>
+  <proof prover="1" timelimit="0" steplimit="32860" memlimit="0"><result status="valid" steps="29872"/></proof>
   <proof prover="2"><result status="valid" steps="174237"/></proof>
   </goal>
   <goal name="def&#39;vc.57" proved="true">
@@ -318,7 +318,7 @@
   </goal>
   <goal name="def&#39;vc.68" proved="true">
   <proof prover="0"><result status="highfailure"/></proof>
-  <proof prover="1" timelimit="0" memlimit="0"><result status="valid" steps="71422"/></proof>
+  <proof prover="1" timelimit="0" steplimit="78565" memlimit="0"><result status="valid" steps="71422"/></proof>
   <proof prover="2"><result status="valid" steps="106971"/></proof>
   </goal>
   <goal name="def&#39;vc.69" proved="true">
