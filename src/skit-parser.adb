@@ -90,6 +90,12 @@ package body Skit.Parser is
                   return Skit.Terms.Combinator (Skit.B_Star);
                elsif Id = "C'" then
                   return Skit.Terms.Combinator (Skit.C_Prime);
+               elsif Id = "Y" then
+                  --  The machine's Y, which ties the knot: Y f becomes a
+                  --  cell holding f applied to itself. A Y written as a
+                  --  lambda copies itself at every unfolding, and a global
+                  --  defined with one keeps every copy (#48).
+                  return Skit.Terms.Combinator (Skit.Y);
                else
                   return Skit.Terms.Symbol (Id);
                end if;
