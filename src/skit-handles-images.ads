@@ -80,6 +80,18 @@ package Skit.Handles.Images is
    --  If Annotation is not null, it is called once per annotation record
    --  across all the loaded modules.
 
+   procedure Read_Annotations
+     (Path       : String;
+      Annotation : not null access procedure
+                     (Export_Name : String;
+                      Bytes       : Ada.Streams.Stream_Element_Array));
+   --  Call Annotation for each annotation record in the image at Path, as
+   --  Read does, but load nothing: no cells, no exports, no handle. The
+   --  image is checked as Read checks it, and Image_Error raised if it is
+   --  malformed, fails its checksum, or is for another object
+   --  representation. For a host that decides from its own annotations
+   --  whether an image is the one it wants, before paying to load it.
+
    function Fingerprint (Path : String) return Interfaces.Unsigned_32;
    --  The image's interface fingerprint (over its export names and their
    --  annotation bytes), for stale-link detection.  Two images with the same

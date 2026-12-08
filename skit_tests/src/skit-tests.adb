@@ -1305,6 +1305,20 @@ package body Skit.Tests is
             Check ("image: annotation section ignorable without a handler",
                    Hr2.Lookup ("n") = To_Object (7));
          end;
+
+         --  Read_Annotations hands over the same records without loading
+         --  anything.
+         Seen_N := False;
+         Seen_M := False;
+         N_Bytes_Len := 0;
+         Img.Read_Annotations (Path, On_Annotation'Access);
+         Check ("image: annotations read alone",
+                Seen_N
+                and then N_Bytes_Len = 3
+                and then N_Byte_1 = 16#01#
+                and then N_Byte_2 = 16#02#
+                and then N_Byte_3 = 16#03#
+                and then not Seen_M);
       end;
 
       --  Checksum: a single flipped byte in the body is detected on load.
@@ -1344,6 +1358,18 @@ package body Skit.Tests is
             when Img.Image_Error => Caught := True;
          end;
          Check ("image: corrupted image rejected by checksum", Caught);
+
+         Caught := False;
+         declare
+            procedure Ignore
+              (Export_Name : String;
+               Bytes       : Ada.Streams.Stream_Element_Array) is null;
+         begin
+            Img.Read_Annotations (Path, Ignore'Access);
+         exception
+            when Img.Image_Error => Caught := True;
+         end;
+         Check ("image: corrupt annotations rejected", Caught);
       end;
 
       --  Fingerprint: over export names.  Same names -> same fingerprint even

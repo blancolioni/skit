@@ -890,6 +890,165 @@ package body Skit.Handles.Images is
    procedure Free is
      new Ada.Unchecked_Deallocation (Byte_Array, Byte_Array_Access);
 
+   --  Where an image's sections start, from its section directory; -1 for
+   --  a section the image does not have.
+   type Section_Offsets is
+      record
+         Pool        : Offset := -1;
+         Cells       : Offset := -1;
+         Exports     : Offset := -1;
+         Import      : Offset := -1;
+         Symbols     : Offset := -1;
+         Foreign     : Offset := -1;
+         Annotations : Offset := -1;
+      end record;
+
+   function Check_Image (D : Byte_Array) return Section_Offsets;
+   --  Check that D is a whole image this build can load -- its length,
+   --  checksum, magic, format version and object representation, and that
+   --  it has the required sections -- and return where its sections start.
+   --  Raises Image_Error if not.
+
+   procedure Each_Annotation
+     (D          : Byte_Array;
+      Where      : Section_Offsets;
+      Annotation : not null access procedure
+                     (Export_Name : String;
+                      Bytes       : Ada.Streams.Stream_Element_Array));
+   --  Call Annotation for each record in D's annotations section, if it has
+   --  one, in the order the records appear.
+
+   -----------------
+   -- Check_Image --
+   -----------------
+
+   function Check_Image (D : Byte_Array) return Section_Offsets is
+      Result : Section_Offsets;
+      C      : Offset := 0;
+   begin
+      if D'Length < 26 then
+         raise Image_Error with "image too short";
+      end if;
+
+      --  Integrity: recompute the checksum over everything but the 6-byte
+      --  trailer and compare with the stored sum.
+      declare
+         Body_Last : constant Offset := D'Last - 6;
+         Cursor    : Offset := Body_Last + 1;
+         Algo      : constant Unsigned_8 := Get_U8 (D, Cursor);
+         Length_B  : constant Unsigned_8 := Get_U8 (D, Cursor);
+         Stored    : constant Unsigned_32 := Get_U32 (D, Cursor);
+         Sum       : Unsigned_32 := FNV_Offset;
+      begin
+         pragma Unreferenced (Algo, Length_B);
+         for I in D'First .. Body_Last loop
+            Hash_Byte (Sum, D (I));
+         end loop;
+         if Sum /= Stored then
+            raise Image_Error with "checksum mismatch";
+         end if;
+      end;
+      for J in Magic'Range loop
+         if D (Offset (J - Magic'First))
+           /= Byte (Character'Pos (Magic (J)))
+         then
+            raise Image_Error with "bad magic";
+         end if;
+      end loop;
+
+      C := 4;
+      declare
+         Format    : constant Unsigned_16 := Get_U16 (D, C);
+         Unused_Vm : constant Unsigned_16 := Get_U16 (D, C);
+         Word_Size : constant Unsigned_8  := Get_U8 (D, C);
+         Unused_Ts : constant Unsigned_8  := Get_U8 (D, C);
+         Tag_Layout : constant Unsigned_8 := Get_U8 (D, C);
+         Endianness : constant Unsigned_8 := Get_U8 (D, C);
+         Unused_Fl : constant Unsigned_16 := Get_U16 (D, C);
+         Unused_Mn : constant Unsigned_32 := Get_U32 (D, C);
+         Sections  : constant Unsigned_16 := Get_U16 (D, C);
+      begin
+         pragma Unreferenced (Unused_Vm, Unused_Ts, Unused_Fl, Unused_Mn);
+         if Format /= 1 then
+            raise Image_Error with "unsupported format version";
+         end if;
+         if Word_Size /= Skit.Word_Size
+           or else Tag_Layout /= Skit.Tag_Layout
+           or else Endianness /= 0
+         then
+            raise Image_Error with "unsupported object representation";
+         end if;
+
+         for J in 1 .. Natural (Sections) loop
+            declare
+               Kind : constant Unsigned_16 := Get_U16 (D, C);
+               Off  : constant Offset := Get_Section_Offset (D, C);
+               Len  : constant Unsigned_64 := Get_U64 (D, C);
+            begin
+               pragma Unreferenced (Len);
+               case Kind is
+                  when Section_Pool    => Result.Pool := Off;
+                  when Section_Cells   => Result.Cells := Off;
+                  when Section_Exports => Result.Exports := Off;
+                  when Section_Import  => Result.Import := Off;
+                  when Section_Symbols => Result.Symbols := Off;
+                  when Section_Foreign => Result.Foreign := Off;
+                  when Section_Annotations => Result.Annotations := Off;
+                  when others          => null;
+               end case;
+            end;
+         end loop;
+      end;
+
+      if Result.Pool < 0 or else Result.Cells < 0
+        or else Result.Exports < 0
+      then
+         raise Image_Error with "missing required section";
+      end if;
+      return Result;
+   end Check_Image;
+
+   ---------------------
+   -- Each_Annotation --
+   ---------------------
+
+   procedure Each_Annotation
+     (D          : Byte_Array;
+      Where      : Section_Offsets;
+      Annotation : not null access procedure
+                     (Export_Name : String;
+                      Bytes       : Ada.Streams.Stream_Element_Array))
+   is
+   begin
+      --  Opaque per-export bytes, handed back to the caller uninterpreted.
+      --  No relocation is involved -- these are leaf bytes, not Objects --
+      --  so this needs only the string pool, not the cells.
+      if Where.Annotations >= 0 then
+         declare
+            Cursor : Offset := Where.Annotations;
+            Count  : constant Natural :=
+                       Get_Count (D, Cursor, 12, "annotation count");
+         begin
+            for J in 1 .. Count loop
+               declare
+                  Name_Ref : constant Unsigned_32 := Get_U32 (D, Cursor);
+                  Name     : constant String :=
+                               Read_Name
+                                 (D, Where.Pool + Offset (Name_Ref));
+                  Len      : constant Offset := Get_Length (D, Cursor);
+                  Bytes    : Byte_Array (1 .. Len);
+               begin
+                  for K in Bytes'Range loop
+                     Bytes (K) := D (Cursor);
+                     Cursor := Cursor + 1;
+                  end loop;
+                  Annotation.all (Name, Bytes);
+               end;
+            end loop;
+         end;
+      end if;
+   end Each_Annotation;
+
    --  What a module keeps between the two link passes: its bytes, its cells,
    --  and where its import table and string pool live.
    type Module_State is
@@ -935,93 +1094,14 @@ package body Skit.Handles.Images is
          D          : Byte_Array renames M.Data.all;
          Sym        : Object_Vectors.Vector;
          Frn        : Object_Vectors.Vector;
-         Off_Pool   : Offset := -1;
-         Off_Cells  : Offset := -1;
-         Off_Exp    : Offset := -1;
-         Off_Import : Offset := -1;
-         Off_Sym    : Offset := -1;
-         Off_Frn    : Offset := -1;
-         Off_Ann    : Offset := -1;
-         C          : Offset := 0;
+         Where      : constant Section_Offsets := Check_Image (D);
+         Off_Pool   : constant Offset := Where.Pool;
+         Off_Cells  : constant Offset := Where.Cells;
+         Off_Exp    : constant Offset := Where.Exports;
+         Off_Import : constant Offset := Where.Import;
+         Off_Sym    : constant Offset := Where.Symbols;
+         Off_Frn    : constant Offset := Where.Foreign;
       begin
-         if D'Length < 26 then
-            raise Image_Error with "image too short";
-         end if;
-
-         --  Integrity: recompute the checksum over everything but the 6-byte
-         --  trailer and compare with the stored sum.
-         declare
-            Body_Last : constant Offset := D'Last - 6;
-            Cursor    : Offset := Body_Last + 1;
-            Algo      : constant Unsigned_8 := Get_U8 (D, Cursor);
-            Length_B  : constant Unsigned_8 := Get_U8 (D, Cursor);
-            Stored    : constant Unsigned_32 := Get_U32 (D, Cursor);
-            Sum       : Unsigned_32 := FNV_Offset;
-         begin
-            pragma Unreferenced (Algo, Length_B);
-            for I in D'First .. Body_Last loop
-               Hash_Byte (Sum, D (I));
-            end loop;
-            if Sum /= Stored then
-               raise Image_Error with "checksum mismatch";
-            end if;
-         end;
-         for J in Magic'Range loop
-            if D (Offset (J - Magic'First))
-              /= Byte (Character'Pos (Magic (J)))
-            then
-               raise Image_Error with "bad magic";
-            end if;
-         end loop;
-
-         C := 4;
-         declare
-            Format    : constant Unsigned_16 := Get_U16 (D, C);
-            Unused_Vm : constant Unsigned_16 := Get_U16 (D, C);
-            Word_Size : constant Unsigned_8  := Get_U8 (D, C);
-            Unused_Ts : constant Unsigned_8  := Get_U8 (D, C);
-            Tag_Layout : constant Unsigned_8 := Get_U8 (D, C);
-            Endianness : constant Unsigned_8 := Get_U8 (D, C);
-            Unused_Fl : constant Unsigned_16 := Get_U16 (D, C);
-            Unused_Mn : constant Unsigned_32 := Get_U32 (D, C);
-            Sections  : constant Unsigned_16 := Get_U16 (D, C);
-         begin
-            pragma Unreferenced (Unused_Vm, Unused_Ts, Unused_Fl, Unused_Mn);
-            if Format /= 1 then
-               raise Image_Error with "unsupported format version";
-            end if;
-            if Word_Size /= Skit.Word_Size
-              or else Tag_Layout /= Skit.Tag_Layout
-              or else Endianness /= 0
-            then
-               raise Image_Error with "unsupported object representation";
-            end if;
-
-            for J in 1 .. Natural (Sections) loop
-               declare
-                  Kind : constant Unsigned_16 := Get_U16 (D, C);
-                  Off  : constant Offset := Get_Section_Offset (D, C);
-                  Len  : constant Unsigned_64 := Get_U64 (D, C);
-               begin
-                  pragma Unreferenced (Len);
-                  case Kind is
-                     when Section_Pool    => Off_Pool   := Off;
-                     when Section_Cells   => Off_Cells  := Off;
-                     when Section_Exports => Off_Exp    := Off;
-                     when Section_Import  => Off_Import := Off;
-                     when Section_Symbols => Off_Sym    := Off;
-                     when Section_Foreign => Off_Frn    := Off;
-                     when Section_Annotations => Off_Ann := Off;
-                     when others          => null;
-                  end case;
-               end;
-            end loop;
-         end;
-
-         if Off_Pool < 0 or else Off_Cells < 0 or else Off_Exp < 0 then
-            raise Image_Error with "missing required section";
-         end if;
-
          --  Symbols: re-intern each by name into this handle, before decoding
          --  any slot that references one.
          if Off_Sym >= 0 then
@@ -1145,32 +1225,8 @@ package body Skit.Handles.Images is
             end loop;
          end;
 
-         --  Annotations: opaque per-export bytes, handed back to the caller
-         --  uninterpreted.  No relocation is involved -- these are leaf bytes,
-         --  not Objects -- so this can run any time after the pool is known.
-         if Off_Ann >= 0 and then Annotation /= null then
-            declare
-               Cursor : Offset := Off_Ann;
-               Count  : constant Natural :=
-                          Get_Count (D, Cursor, 12, "annotation count");
-            begin
-               for J in 1 .. Count loop
-                  declare
-                     Name_Ref : constant Unsigned_32 := Get_U32 (D, Cursor);
-                     Name     : constant String :=
-                                  Read_Name
-                                    (D, Off_Pool + Offset (Name_Ref));
-                     Len      : constant Offset := Get_Length (D, Cursor);
-                     Bytes    : Byte_Array (1 .. Len);
-                  begin
-                     for K in Bytes'Range loop
-                        Bytes (K) := D (Cursor);
-                        Cursor := Cursor + 1;
-                     end loop;
-                     Annotation.all (Name, Bytes);
-                  end;
-               end loop;
-            end;
+         if Annotation /= null then
+            Each_Annotation (D, Where, Annotation);
          end if;
 
          M.Off_Import := Off_Import;
@@ -1323,5 +1379,41 @@ package body Skit.Handles.Images is
          end;
       end;
    end Fingerprint;
+
+   ----------------------
+   -- Read_Annotations --
+   ----------------------
+
+   procedure Read_Annotations
+     (Path       : String;
+      Annotation : not null access procedure
+                     (Export_Name : String;
+                      Bytes       : Ada.Streams.Stream_Element_Array))
+   is
+      File : Ada.Streams.Stream_IO.File_Type;
+      Data : Byte_Array_Access;
+   begin
+      Ada.Streams.Stream_IO.Open
+        (File, Ada.Streams.Stream_IO.In_File, Path);
+      declare
+         Length : constant Ada.Streams.Stream_IO.Count :=
+                    Ada.Streams.Stream_IO.Size (File);
+         Last   : Offset;
+      begin
+         Data := new Byte_Array (0 .. Offset (Length) - 1);
+         Ada.Streams.Stream_IO.Read (File, Data.all, Last);
+         Ada.Streams.Stream_IO.Close (File);
+      end;
+
+      Each_Annotation (Data.all, Check_Image (Data.all), Annotation);
+      Free (Data);
+   exception
+      when others =>
+         if Ada.Streams.Stream_IO.Is_Open (File) then
+            Ada.Streams.Stream_IO.Close (File);
+         end if;
+         Free (Data);
+         raise;
+   end Read_Annotations;
 
 end Skit.Handles.Images;
