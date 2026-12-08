@@ -1446,6 +1446,111 @@ package body Skit.Tests is
                 Fp_1 /= Fp_2);
       end;
 
+      --  Cells another image holds: a cell bound under a name Is_Import
+      --  accepts is imported by that name, not copied, unless it is an
+      --  export's own root.
+      declare
+         Hw : constant Skit.Handles.Handle := New_Machine;
+
+         function From_W (Name : String) return Object is (Hw.Lookup (Name));
+
+         function Is_Lib (Name : String) return Boolean
+         is (Name'Length > 4
+             and then Name (Name'First .. Name'First + 3) = "lib.");
+
+         function Has
+           (Names : Img.Name_Array;
+            Name  : String)
+            return Boolean
+         is (for some N of Names => To_String (N) = Name);
+      begin
+         Hw.Bind ("plus", Hw.Primitive (Arithmetic_Evaluator'(Fn => Add)));
+         Hw.Bind
+           ("lib.k42",
+            Hw.Install
+              (Skit.Compiler.Compile
+                 (T.Apply (T.Combinator (Skit.K), T.Const (42))),
+               From_W'Access));
+         Hw.Bind
+           ("use",
+            Hw.Install
+              (Skit.Compiler.Compile
+                 (T.Apply
+                    (T.Apply (T.Symbol ("plus"), T.Symbol ("lib.k42")),
+                     T.Const (7))),
+               From_W'Access));
+         Img.Write (Hw, Path, [1 => U ("use")], Is_Import => Is_Lib'Access);
+
+         declare
+            Names : constant Img.Name_Array := Img.Import_Names (Path);
+         begin
+            Check ("import: names the imported cell",
+                   Has (Names, "lib.k42"));
+            Check ("import: and the primitive, each once",
+                   Has (Names, "plus") and then Names'Length = 2);
+         end;
+
+         declare
+            Hr : constant Skit.Handles.Handle := New_Machine;
+         begin
+            Hr.Bind ("plus", Hr.Primitive (Arithmetic_Evaluator'(Fn => Add)));
+            Hr.Bind
+              ("lib.k42",
+               Hr.Install
+                 (Skit.Compiler.Compile
+                    (T.Apply (T.Combinator (Skit.K), T.Const (99))),
+                  No_Resolve'Access));
+            Img.Read (Hr, Path);
+            declare
+               Use_G : constant Object := Hr.Lookup ("use");
+            begin
+               Check ("import: linked to the reader's cell, not copied",
+                      Is_Application (Use_G)
+                      and then Is_Application (Hr.Left (Use_G))
+                      and then Hr.Right (Hr.Left (Use_G))
+                                 = Hr.Lookup ("lib.k42"));
+            end;
+         end;
+
+         declare
+            Hr     : constant Skit.Handles.Handle := New_Machine;
+            Caught : Boolean := False;
+         begin
+            Hr.Bind ("plus", Hr.Primitive (Arithmetic_Evaluator'(Fn => Add)));
+            begin
+               Img.Read (Hr, Path);
+            exception
+               when Img.Image_Error =>
+                  Caught := True;
+            end;
+            Check ("import: unbound when read is rejected", Caught);
+         end;
+
+         --  An export's own root is written, whatever it is bound as, and
+         --  a slot holding it refers to the copy.
+         Img.Write (Hw, Path, [U ("lib.k42"), U ("use")],
+                    Is_Import => Is_Lib'Access);
+         declare
+            Names   : constant Img.Name_Array := Img.Import_Names (Path);
+            Exports : constant Img.Name_Array := Img.Export_Names (Path);
+            Hr      : constant Skit.Handles.Handle := New_Machine;
+         begin
+            Check ("import: not an export's own root",
+                   not Has (Names, "lib.k42"));
+            Check ("export names: what the image exports",
+                   Exports'Length = 2
+                   and then Has (Exports, "lib.k42")
+                   and then Has (Exports, "use"));
+            Hr.Bind ("plus", Hr.Primitive (Arithmetic_Evaluator'(Fn => Add)));
+            Img.Read (Hr, Path);
+            Check ("import: a slot refers to the written root",
+                   Hr.Right (Hr.Left (Hr.Lookup ("use")))
+                     = Hr.Lookup ("lib.k42")
+                   and then Hr.Right (Hr.Lookup ("lib.k42"))
+                              = To_Object (42));
+         end;
+      end;
+
       --  Sibling resolution: an import prefers a co-loaded module's export
       --  over the standing environment.
       declare
