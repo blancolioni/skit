@@ -91,6 +91,42 @@ package body Skit.Handles is
       This.H.Machine.Evaluate (This.H.User_Data);
    end Evaluate;
 
+   ----------------------
+   -- Set_Minimum_Free --
+   ----------------------
+
+   procedure Set_Minimum_Free
+     (This    : Handle'Class;
+      Percent : Natural)
+   is
+   begin
+      This.H.Machine.Set_Minimum_Free (Percent);
+   end Set_Minimum_Free;
+
+   --------------------
+   -- Set_Step_Limit --
+   --------------------
+
+   procedure Set_Step_Limit
+     (This  : Handle'Class;
+      Steps : Step_Count)
+   is
+   begin
+      This.H.Machine.Set_Step_Limit (Steps);
+   end Set_Step_Limit;
+
+   -----------------
+   -- Steps_Taken --
+   -----------------
+
+   function Steps_Taken
+     (This : Handle'Class)
+      return Step_Count
+   is
+   begin
+      return This.H.Machine.Steps_Taken;
+   end Steps_Taken;
+
    -----------
    -- Image --
    -----------

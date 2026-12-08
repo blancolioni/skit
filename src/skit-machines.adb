@@ -105,8 +105,19 @@ package body Skit.Machines is
          begin
             This.GC (Xs);
 
-            if Skit.Memory.Is_Full (This.Core) then
-               raise Storage_Error with "out of memory";
+            --  Near a full core each collection frees only a few cells, so
+            --  collections come faster and faster: below the handle's
+            --  minimum, fail at once rather than slow to a crawl.
+
+            if Skit.Memory.Is_Full (This.Core)
+              or else Skit.Memory.Free_Cell_Count (This.Core)
+                < This.Minimum_Free
+            then
+               raise Memory_Exhausted with
+                 "out of memory:"
+                 & Natural'Image (Skit.Memory.Live_Cell_Count (This.Core))
+                 & " cells live of"
+                 & Natural'Image (Skit.Memory.Space_Cell_Count (This.Core));
             end if;
 
             return Skit.Memory.Append (This.Core, Xs (1), Xs (2));
@@ -171,6 +182,7 @@ package body Skit.Machines is
       Start : constant Time := Clock;
       X     : constant Object := This.Pop;
    begin
+      This.Steps := 0;
       if Is_Application (X) then
          if Trace then
             Ada.Text_IO.Put_Line
@@ -755,6 +767,19 @@ package body Skit.Machines is
    begin
 
       while Changed loop
+
+         --  Each turn reduces one combinator or calls one primitive: a
+         --  step. Checked here, the limit stops an evaluation that loops
+         --  without allocating, which no memory limit would. With no
+         --  limit, Step_Limit is the largest count, which no evaluation
+         --  reaches, so one comparison serves both.
+
+         This.Steps := This.Steps + 1;
+         if This.Steps > This.Step_Limit then
+            raise Step_Limit_Exceeded with
+              "step limit of" & This.Step_Limit'Image & " reached";
+         end if;
+
          Changed := False;
          It := This.Pop (Control);
 
@@ -1001,6 +1026,33 @@ package body Skit.Machines is
    begin
       Skit.Memory.Set_Right (This.Core, App, To);
    end Set_Right;
+
+   ----------------------
+   -- Set_Minimum_Free --
+   ----------------------
+
+   procedure Set_Minimum_Free
+     (This    : in out Instance'Class;
+      Percent : Natural)
+   is
+      Space : constant Long_Long_Integer :=
+        Long_Long_Integer (Skit.Memory.Space_Cell_Count (This.Core));
+   begin
+      This.Minimum_Free :=
+        Natural (Space * Long_Long_Integer (Percent) / 100);
+   end Set_Minimum_Free;
+
+   --------------------
+   -- Set_Step_Limit --
+   --------------------
+
+   procedure Set_Step_Limit
+     (This  : in out Instance'Class;
+      Steps : Step_Count)
+   is
+   begin
+      This.Step_Limit := (if Steps = 0 then Step_Count'Last else Steps);
+   end Set_Step_Limit;
 
    -----------------
    -- Stack_Empty --

@@ -148,6 +148,27 @@ private package Skit.Machines is
    --  may have left garbage behind.  Install cannot collect, so it needs
    --  that garbage gone first (see Skit.Handles.Install).
 
+   procedure Set_Step_Limit
+     (This  : in out Instance'Class;
+      Steps : Step_Count);
+   --  Let each evaluation take at most Steps steps, or any number if
+   --  Steps is 0.  A step is one reduction: of a combinator, or a call of
+   --  a primitive.  An evaluation that would take more raises
+   --  Step_Limit_Exceeded.
+
+   procedure Set_Minimum_Free
+     (This    : in out Instance'Class;
+      Percent : Natural)
+     with Pre => Percent <= 100;
+   --  Make a collection that leaves less than Percent of one space free
+   --  raise Memory_Exhausted, rather than let the evaluation go on
+   --  collecting more and more often as its live cells fill the core.
+   --  0 fails only when nothing is free.
+
+   function Steps_Taken (This : Instance'Class) return Step_Count;
+   --  The steps taken by the current evaluation, or by the last one if
+   --  none is under way, whether or not it completed.
+
    function Debug_Image
      (This : Instance'Class;
       X    : Object)
@@ -218,11 +239,20 @@ private
          Eval_Time         : Duration := 0.0;
          Evaluated         : Boolean := False;
          --  Set when an evaluation finishes, cleared by every collection.
+         Step_Limit        : Step_Count := Step_Count'Last;
+         Steps             : Step_Count := 0;
+         --  The most steps an evaluation may take, Step_Count'Last for no
+         --  limit, and the steps taken by the current or last evaluation.
+         Minimum_Free      : Natural := 0;
+         --  The fewest cells that a collection must leave free.
          Core              : Skit.Memory.Instance (Core_Size);
       end record;
 
    function Evaluated_Since_Collect (This : Instance'Class) return Boolean
    is (This.Evaluated);
+
+   function Steps_Taken (This : Instance'Class) return Step_Count
+   is (This.Steps);
 
    function Left
      (This : Instance'Class;

@@ -67,7 +67,7 @@
   </goal>
   <goal name="def&#39;vc.13" proved="true">
   <proof prover="0"><result status="highfailure"/></proof>
-  <proof prover="1" timelimit="0" memlimit="0"><result status="valid" steps="21920"/></proof>
+  <proof prover="1" timelimit="0" steplimit="24113" memlimit="0"><result status="valid" steps="21920"/></proof>
   <proof prover="2"><result status="valid" steps="141161"/></proof>
   </goal>
   <goal name="def&#39;vc.14" proved="true">

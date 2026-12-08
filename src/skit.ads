@@ -19,6 +19,19 @@ is
    type Object is private;
    type Object_Array is array (Positive range <>) of Object;
 
+   type Step_Count is mod 2 ** 64;
+   --  Steps of an evaluation, each one reduction (Skit.Handles). Modular,
+   --  so that counting cannot overflow and raise on a long run.
+
+   Step_Limit_Exceeded : exception;
+   --  An evaluation took more steps than its handle allows
+   --  (Skit.Handles.Set_Step_Limit). The handle is still usable.
+
+   Memory_Exhausted : exception;
+   --  An evaluation needed more cells than the machine's core holds, or
+   --  left fewer free after a collection than its handle asks for
+   --  (Skit.Handles.Set_Minimum_Free). The handle is still usable.
+
    function Is_Integer (X : Object) return Boolean;
    function To_Integer (X : Object) return Integer
      with Pre => Is_Integer (X);

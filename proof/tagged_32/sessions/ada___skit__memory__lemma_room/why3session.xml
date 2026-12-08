@@ -34,7 +34,7 @@
   </goal>
   <goal name="def&#39;vc.6" proved="true">
   <proof prover="0" timelimit="60" memlimit="2000"><result status="highfailure"/></proof>
-  <proof prover="1"><result status="valid" steps="3292"/></proof>
+  <proof prover="1" steplimit="3622"><result status="valid" steps="3292"/></proof>
   <proof prover="2"><result status="valid" steps="12437"/></proof>
   </goal>
   <goal name="def&#39;vc.7" proved="true">

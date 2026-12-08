@@ -64,6 +64,11 @@ package Skit.Tests is
    --  integers round-trip, how much of a float survives, and, in the
    --  NaN-boxed word, that no float is mistaken for a boxed value.
 
+   procedure Test_Limits;
+   --  The step limit stops an evaluation that loops without allocating,
+   --  and the minimum free stops one whose live cells fill the core; each
+   --  raises its own exception and leaves the handle usable.
+
    procedure Test_Primitive_Exceptions;
 
    procedure Test_Install_After_Evaluation;

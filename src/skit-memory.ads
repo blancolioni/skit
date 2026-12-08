@@ -98,6 +98,14 @@ is
    --  Number of cells allocated in the active space; just after a
    --  collection, that is the live set.
 
+   function Free_Cell_Count (This : Instance) return Natural
+     with Pre => Valid (This);
+   --  Number of cells that can still be allocated in the active space
+   --  before it is full.
+
+   function Space_Cell_Count (This : Instance) return Natural;
+   --  Number of cells in one space: the most that can be live.
+
    function Append
      (This   : in out Instance;
       Left   : Object;
