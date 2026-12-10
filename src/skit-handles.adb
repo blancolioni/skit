@@ -115,6 +115,36 @@ package body Skit.Handles is
       This.H.Machine.Set_Step_Limit (Steps);
    end Set_Step_Limit;
 
+   ----------------
+   -- Set_Timing --
+   ----------------
+
+   procedure Set_Timing
+     (This    : Handle'Class;
+      Enabled : Boolean)
+   is
+   begin
+      This.H.Machine.Set_Timing (Enabled);
+   end Set_Timing;
+
+   ---------------------
+   -- Evaluation_Time --
+   ---------------------
+
+   function Evaluation_Time (This : Handle'Class) return Duration is
+   begin
+      return This.H.Machine.Evaluation_Time;
+   end Evaluation_Time;
+
+   ---------------------
+   -- Collection_Time --
+   ---------------------
+
+   function Collection_Time (This : Handle'Class) return Duration is
+   begin
+      return This.H.Machine.Collection_Time;
+   end Collection_Time;
+
    -----------------
    -- Steps_Taken --
    -----------------

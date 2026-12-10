@@ -179,7 +179,10 @@ package body Skit.Machines is
       User_Data : access User_Data_Interface'Class)
    is
       use Ada.Calendar;
-      Start : constant Time := Clock;
+      Timed : constant Boolean := This.Timing;
+      Start : constant Time :=
+                (if Timed then Clock else Time_Of (1901, 1, 1));
+      --  The clock is read only when timing is on (Set_Timing).
       X     : constant Object := This.Pop;
    begin
       This.Steps := 0;
@@ -196,7 +199,9 @@ package body Skit.Machines is
          --  Integer, float, or primitive: already a value.
          This.Push (X);
       end if;
-      This.Eval_Time := @ + (Clock - Start);
+      if Timed then
+         This.Eval_Time := @ + (Clock - Start);
+      end if;
       This.Evaluated := True;
 
    exception
@@ -877,12 +882,14 @@ package body Skit.Machines is
       use Skit.Memory;
    begin
       This.Evaluated := False;
-      if Trace or else Instrument then
+      if Trace or else Instrument or else This.Timing then
          declare
             use Ada.Calendar;
             Start : constant Time := Clock;
          begin
-            Ada.Text_IO.Put_Line ("GC");
+            if Trace or else Instrument then
+               Ada.Text_IO.Put_Line ("GC");
+            end if;
             Before_GC (This.Core);
             for X of This.Internal loop
                Mark (This.Core, X);
@@ -1041,6 +1048,18 @@ package body Skit.Machines is
       This.Minimum_Free :=
         Natural (Space * Long_Long_Integer (Percent) / 100);
    end Set_Minimum_Free;
+
+   ----------------
+   -- Set_Timing --
+   ----------------
+
+   procedure Set_Timing
+     (This    : in out Instance'Class;
+      Enabled : Boolean)
+   is
+   begin
+      This.Timing := Enabled;
+   end Set_Timing;
 
    --------------------
    -- Set_Step_Limit --

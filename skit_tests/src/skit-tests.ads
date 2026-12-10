@@ -69,6 +69,11 @@ package Skit.Tests is
    --  and the minimum free stops one whose live cells fill the core; each
    --  raises its own exception and leaves the handle usable.
 
+   procedure Test_Timing;
+   --  With timing off, as by default, evaluations and collections take no
+   --  time, because nothing reads the clock; with it on, they add up the
+   --  time they take.
+
    procedure Test_Primitive_Exceptions;
 
    procedure Test_Install_After_Evaluation;

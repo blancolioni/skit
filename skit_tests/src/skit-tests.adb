@@ -1806,6 +1806,77 @@ package body Skit.Tests is
       end;
    end Test_Limits;
 
+   -----------------
+   -- Test_Timing --
+   -----------------
+
+   procedure Test_Timing is
+
+      procedure Check (Name : String; Cond : Boolean);
+
+      procedure Run (Source : String);
+      --  Evaluate Source on Handle and drop its value.
+
+      -----------
+      -- Check --
+      -----------
+
+      procedure Check (Name : String; Cond : Boolean) is
+      begin
+         Total := @ + 1;
+         Put (Name, 38);
+         Ada.Text_IO.Set_Col (40);
+         if Cond then
+            Pass := @ + 1;
+            Ada.Text_IO.Put_Line ("PASS");
+         else
+            Fail := @ + 1;
+            Ada.Text_IO.Put_Line ("FAIL");
+         end if;
+      end Check;
+
+      ---------
+      -- Run --
+      ---------
+
+      procedure Run (Source : String) is
+      begin
+         Handle.Install
+           (Skit.Compiler.Compile
+              (Skit.Parser.Parse (Source, Bind'Access)),
+            Resolve'Access);
+         Handle.Evaluate;
+         declare
+            Discard : constant Object := Handle.Pop;
+         begin
+            null;
+         end;
+      end Run;
+
+      Evaluation : constant Duration := Handle.Evaluation_Time;
+      Collection : constant Duration := Handle.Collection_Time;
+
+   begin
+
+      --  Counting down allocates more than the core holds (see
+      --  Test_Limits), so it collects too: the collection time that it
+      --  adds with timing on shows that.
+
+      Run ("count 5000");
+      Check ("timing off: no evaluation time",
+             Handle.Evaluation_Time = Evaluation);
+      Check ("  no collection time",
+             Handle.Collection_Time = Collection);
+
+      Handle.Set_Timing (True);
+      Run ("count 5000");
+      Check ("timing on: evaluation time",
+             Handle.Evaluation_Time > Evaluation);
+      Check ("  collection time",
+             Handle.Collection_Time > Collection);
+      Handle.Set_Timing (False);
+   end Test_Timing;
+
    ---------------------------
    -- Test_Malformed_Images --
    ---------------------------
