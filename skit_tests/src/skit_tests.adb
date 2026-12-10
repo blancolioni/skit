@@ -119,6 +119,7 @@ begin
    Test_Representation;
    Test_Primitive_Exceptions;
    Test_Limits;
+   Test_Timing;
    Test_Install_After_Evaluation;
    Report;
 end Skit_Tests;

@@ -169,6 +169,20 @@ private package Skit.Machines is
    --  The steps taken by the current evaluation, or by the last one if
    --  none is under way, whether or not it completed.
 
+   procedure Set_Timing
+     (This    : in out Instance'Class;
+      Enabled : Boolean);
+   --  Whether evaluations and collections time themselves, for Report.
+   --  Off by default: with it off, the machine never reads
+   --  Ada.Calendar.Clock, so a host where a clock read is costly, or that
+   --  has no clock, can run it without one.
+
+   function Evaluation_Time (This : Instance'Class) return Duration;
+   --  The time that evaluations have taken while timing was on.
+
+   function Collection_Time (This : Instance'Class) return Duration;
+   --  The time that collections have taken while timing was on.
+
    function Debug_Image
      (This : Instance'Class;
       X    : Object)
@@ -245,6 +259,9 @@ private
          --  limit, and the steps taken by the current or last evaluation.
          Minimum_Free      : Natural := 0;
          --  The fewest cells that a collection must leave free.
+         Timing            : Boolean := False;
+         --  Whether evaluations and collections add to Eval_Time and
+         --  GC_Time, which needs the clock.
          Core              : Skit.Memory.Instance (Core_Size);
       end record;
 
@@ -254,6 +271,11 @@ private
    function Steps_Taken (This : Instance'Class) return Step_Count
    is (This.Steps);
 
+   function Evaluation_Time (This : Instance'Class) return Duration
+   is (This.Eval_Time);
+
+   function Collection_Time (This : Instance'Class) return Duration
+   is (This.GC_Time);
    function Left
      (This : Instance'Class;
       App  : Object)

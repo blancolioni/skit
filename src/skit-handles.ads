@@ -156,6 +156,22 @@ package Skit.Handles is
    --  Free every remaining foreign object; call at machine shutdown.
 
    procedure Report (This : Handle'Class);
+   --  Print the machine's collections and its memory, and the time that
+   --  evaluations and collections took if timing was on.
+
+   procedure Set_Timing
+     (This    : Handle'Class;
+      Enabled : Boolean);
+   --  Whether evaluations and collections time themselves, for Report.
+   --  Off by default: with it off, nothing reads Ada.Calendar.Clock, so a
+   --  host where a clock read is costly, or that has no clock, can run a
+   --  machine without one.
+
+   function Evaluation_Time (This : Handle'Class) return Duration;
+   --  The time that evaluations have taken while timing was on.
+
+   function Collection_Time (This : Handle'Class) return Duration;
+   --  The time that collections have taken while timing was on.
 
 private
 
