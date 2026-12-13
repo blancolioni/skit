@@ -2,6 +2,14 @@ private package Skit.Memory
   with SPARK_Mode
 is
 
+   --  GNATprove proves this unit's contracts in CI (proof.yml), and it
+   --  analyses every assertion whatever the Assertion_Policy. Checking
+   --  them again at run time made evaluation about four times slower
+   --  (leander#277): Valid is tested on every access to every cell.
+   --  Preconditions and postconditions are therefore for proof only;
+   --  the bodies' pragma Assert checks still run when assertions are on.
+   pragma Assertion_Policy (Pre => Ignore, Post => Ignore);
+
    --  These accessors are Inline_Always with a documented Pre. With
    --  assertions enabled the inlined body cannot carry the precondition
    --  check, so GNAT warns it is "not enforced"; the Pre is kept for
@@ -157,9 +165,8 @@ is
    --  Heap_Valid -- ADR 0004's property 3.
    --
    --  Collecting walks both spaces, so checking it at run time on every
-   --  Mark would make a collection quadratic. These contracts are for
-   --  proof only: GNATprove analyses every assertion whatever the
-   --  Assertion_Policy, while the compiled code ignores them. The bodies
+   --  Mark would make a collection quadratic. Like every contract in this
+   --  unit, these are for proof only (see the top of the unit). The bodies
    --  assert the parts that are cheap: that a root is unmoved on the way
    --  into Mark and storable on the way out, and Heap_Valid at the end of
    --  After_GC.
@@ -198,8 +205,6 @@ is
 
    function Counted (This : Instance) return Boolean
      with Ghost, Pre => Valid (This);
-
-   pragma Assertion_Policy (Pre => Ignore, Post => Ignore);
 
    procedure Before_GC (This : in out Instance)
      with Pre  => Heap_Valid (This),

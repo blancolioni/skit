@@ -5,6 +5,14 @@ package Skit
   with SPARK_Mode
 is
 
+   --  GNATprove proves this unit's contracts in CI (proof.yml), and it
+   --  analyses every assertion whatever the Assertion_Policy. Checking
+   --  them again at run time made evaluation about four times slower
+   --  (leander#277): Valid is tested on every access to every cell.
+   --  Preconditions and postconditions are therefore for proof only;
+   --  the bodies' pragma Assert checks still run when assertions are on.
+   pragma Assertion_Policy (Pre => Ignore, Post => Ignore);
+
    --  An Object is one word, in whichever representation this build of
    --  skit was configured with (ADR 0001, option D): a 32-bit tagged word
    --  by default, or a NaN-boxed 64-bit word. See alire.toml.
