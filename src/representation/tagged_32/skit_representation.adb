@@ -4,6 +4,12 @@ package body Skit_Representation
   with SPARK_Mode
 is
 
+   --  A float here may be a NaN or an infinity, which validity checking
+   --  (-gnatVa) treats as invalid data. Both survive the two dropped bits:
+   --  an infinity has none set, and nor does the quiet NaN that arithmetic
+   --  gives.
+   pragma Validity_Checks (Off);
+
    type Transfer_Word is mod 2 ** Float'Size;
 
    function To_Float_Word is

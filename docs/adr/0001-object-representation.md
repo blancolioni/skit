@@ -300,9 +300,10 @@ Recorded 2026-10-12, when option D was implemented (skit#7).
   there, and nothing else in the format depends on the representation.
 - **Validity checks.** With `-gnatVa`, GNAT treats a NaN or an infinity in a
   float variable as invalid data, so they are off in skit's float
-  conversions. A host compiled with `-gnatVa` that passes a NaN or an
-  infinity as a float will still fail its own checks; that is the host's
-  choice of switches.
+  conversions, and where a float is written to or read from an image or
+  shown. Both representations hold NaNs and infinities. A host compiled
+  with `-gnatVa` that passes a NaN or an infinity as a float will still
+  fail its own checks; that is the host's choice of switches.
 - **Proof.** Root `Skit`, `Skit.Memory` and `Skit_Representation` are proved
   for each representation, with a recorded session each
   (`proof/tagged_32`, `proof/nan_boxed_64`). The collector's proof is the
