@@ -114,10 +114,16 @@ package body Skit.Handles.Images is
       Put_U32 (B, I32_To_U32 (Integer_32 (X)));
    end Put_I32;
 
-   procedure Put_F64 (B : in out Byte_Vectors.Vector; X : Long_Float) is
+   --  A float leaf may be a NaN or an infinity, which validity checking
+   --  (-gnatVa) treats as invalid data.
+   pragma Validity_Checks (Off);
+
+   procedure Put_Float (B : in out Byte_Vectors.Vector; X : Object) is
    begin
-      Put_U64 (B, LF_To_U64 (X));
-   end Put_F64;
+      Put_U64 (B, LF_To_U64 (To_Float (X)));
+   end Put_Float;
+
+   pragma Validity_Checks (On);
 
    ----------------------------------------------------------------------------
    --  Little-endian readers over a byte array with a moving cursor
@@ -186,10 +192,23 @@ package body Skit.Handles.Images is
       return Integer (U32_To_I32 (Get_U32 (D, C)));
    end Get_I32;
 
-   function Get_F64 (D : Byte_Array; C : in out Offset) return Long_Float is
+   function Get_Float (D : Byte_Array; C : in out Offset) return Object;
+   --  An f64 as a float object. One that is finite must fit in this
+   --  build's word; an infinity or a NaN fits in any.
+
+   pragma Validity_Checks (Off);  --  as for Put_Float
+
+   function Get_Float (D : Byte_Array; C : in out Offset) return Object is
+      X : constant Long_Float := U64_To_LF (Get_U64 (D, C));
    begin
-      return U64_To_LF (Get_U64 (D, C));
-   end Get_F64;
+      --  'Valid is False for an infinity or a NaN.
+      if X'Valid and then not Is_Representable (X) then
+         raise Image_Error with "float out of range";
+      end if;
+      return To_Object (X);
+   end Get_Float;
+
+   pragma Validity_Checks (On);
 
    function Get_Count
      (D        : Byte_Array;
@@ -335,14 +354,7 @@ package body Skit.Handles.Images is
          when Kind_Integer =>
             return To_Object (Get_I32 (D, C));
          when Kind_Float =>
-            declare
-               X : constant Long_Float := Get_F64 (D, C);
-            begin
-               if not X'Valid or else not Is_Representable (X) then
-                  raise Image_Error with "float out of range";
-               end if;
-               return To_Object (X);
-            end;
+            return Get_Float (D, C);
          when Kind_Combinator =>
             return From_Format_Code (Get_U32 (D, C));
          when Kind_Symbol =>
@@ -493,7 +505,7 @@ package body Skit.Handles.Images is
             Put_I32 (B, To_Integer (O));
          elsif Is_Float (O) then
             Put_U8 (B, Kind_Float);
-            Put_F64 (B, To_Float (O));
+            Put_Float (B, O);
          elsif Is_Combinator (O) then
             Put_U8 (B, Kind_Combinator);
             Put_U32 (B, Format_Code (Combinator_Of (O)));

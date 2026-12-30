@@ -1079,6 +1079,50 @@ package body Skit.Tests is
          end;
       end;
 
+      --  Every kind of float: signed zeros, extremes, infinities and a
+      --  NaN come back as the same word.
+      declare
+         use Interfaces;
+
+         pragma Validity_Checks (Off);  --  for the infinities and the NaN
+
+         function From_Bits is
+           new Ada.Unchecked_Conversion (Unsigned_64, Long_Float);
+
+         Hw     : constant Skit.Handles.Handle := New_Machine;
+         Hr     : constant Skit.Handles.Handle := New_Machine;
+         Floats : constant Object_Array :=
+                    [To_Object (Long_Float'(-0.0)),
+                     To_Object (Long_Float'(0.1)),
+                     To_Object (Long_Float (Float'First)),
+                     To_Object (Long_Float'(2.0 ** (-140))),
+                     To_Object (From_Bits (16#7FF0_0000_0000_0000#)),
+                     To_Object (From_Bits (16#FFF0_0000_0000_0000#)),
+                     To_Object (From_Bits (16#7FF8_0000_0000_0000#))];
+         Names  : constant array (Floats'Range) of Character := "abcdefg";
+         Images : constant array (5 .. 7) of
+                    Ada.Strings.Unbounded.Unbounded_String :=
+                      [U ("Infinity"), U ("-Infinity"), U ("NaN")];
+
+         pragma Validity_Checks (On);
+      begin
+         for J in Floats'Range loop
+            Hw.Bind ([Names (J)], Floats (J));
+         end loop;
+         Img.Write (Hw, Path, [for Name of Names => U ([Name])]);
+         Img.Read (Hr, Path);
+         for J in Floats'Range loop
+            Check ("image: float" & J'Image & " round-trips",
+                   Is_Float (Floats (J))
+                   and then Hr.Lookup ([Names (J)]) = Floats (J));
+         end loop;
+         for J in Images'Range loop
+            Check ("image of " & Ada.Strings.Unbounded.To_String (Images (J)),
+                   Ada.Strings.Unbounded."="
+                     (Images (J), Hw.Image (Floats (J))));
+         end loop;
+      end;
+
       --  Errors: an unknown export, and an object the MVP cannot serialize.
       declare
          Hw     : constant Skit.Handles.Handle := New_Machine;

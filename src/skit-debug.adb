@@ -13,6 +13,33 @@ package body Skit.Debug is
    package Variable_Binding_Lists is
      new Ada.Containers.Indefinite_Doubly_Linked_Lists (Variable_Binding);
 
+   function Float_Image (X : Object) return String
+     with Pre => Is_Float (X);
+
+   -----------------
+   -- Float_Image --
+   -----------------
+
+   --  A NaN or an infinity is invalid data to validity checking (-gnatVa),
+   --  and has no portable 'Image.
+   pragma Validity_Checks (Off);
+
+   function Float_Image (X : Object) return String is
+      Value : constant Long_Float := To_Float (X);
+   begin
+      if Value /= Value then
+         return "NaN";
+      elsif Value > Long_Float'Last then
+         return "Infinity";
+      elsif Value < Long_Float'First then
+         return "-Infinity";
+      else
+         return Ada.Strings.Fixed.Trim (Value'Image, Ada.Strings.Left);
+      end if;
+   end Float_Image;
+
+   pragma Validity_Checks (On);
+
    -----------
    -- Image --
    -----------
@@ -23,8 +50,7 @@ package body Skit.Debug is
          return Ada.Strings.Fixed.Trim
            (To_Integer (X)'Image, Ada.Strings.Left);
       elsif Is_Float (X) then
-         return Ada.Strings.Fixed.Trim
-           (To_Float (X)'Image, Ada.Strings.Left);
+         return Float_Image (X);
       elsif Is_Application (X) then
          return "("
            & Ada.Strings.Fixed.Trim (Address (X)'Image, Ada.Strings.Left)
